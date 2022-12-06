@@ -23,7 +23,7 @@
    "stateful/package"
    "stateful/container")))
 
-(in-package :stateful)
+(in-package :fare-stateful)
 
 (def*class binary-heap (heap #|order:<order-parameter>|#
                         vector-container-mixin sized-container-mixin)

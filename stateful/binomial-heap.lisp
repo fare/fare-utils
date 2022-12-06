@@ -18,7 +18,7 @@
    "stateful/package"
    "stateful/container")))
 
-(in-package :stateful)
+(in-package :fare-stateful)
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 (defclass binomial-tree (node-mixin)

@@ -4,7 +4,7 @@
   :description "Basic functions and macros, interfaces, pure and stateful datastructures"
   :long-description "fare-utils is a small collection of utilities.
 It contains a lot of basic everyday functions and macros"
-  :license "MIT" ;; also BSD or bugroff
+  :license "MIT" ;; also bugroff
   :author "Francois-Rene Rideau"
   :depends-on ((:version "asdf" "3.0"))
   :components
@@ -41,7 +41,8 @@ It contains a lot of basic everyday functions and macros"
     :components
     ((:file "package")
      (:file "container" :depends-on ("package"))
-     #|;; Instead of reimplementing that here, move any new code to cl-containers.
+     ;; Instead of reimplementing that here, move any new code to cl-containers.
+     #|
      (:file "binary-heap" :depends-on ("container"))
      (:file "binomial-heap" :depends-on ("container"))
      |#

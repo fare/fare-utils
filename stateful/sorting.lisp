@@ -5,7 +5,7 @@
 (module
  (:depends-on ("package" "interface/eq" "interface/order" "stateful/package")))
 
-(in-package :stateful)
+(in-package :fare-stateful)
 
 (defun stable-bucket-sort/ordinals (size vector)
   ;; in: a vector mapping its indices to numbers below size

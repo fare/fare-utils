@@ -1,7 +1,7 @@
 ;;; -*- Mode: Lisp ; Base: 10 ; Syntax: ANSI-Common-Lisp -*-
 ;;;; Generic iteration
 
-(in-package :stateful)
+(in-package :fare-stateful)
 
 (defclass iterator ()
   ())

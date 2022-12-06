@@ -147,7 +147,7 @@ returning the two lists of the values returned by the function."
 (defun length>n-p (x n)
   (not (length<=n-p x n)))
 (defun length>=-p (x y)
-  (length<=n-p y x))
+  (length<=-p y x))
 (defun length>=n-p (x n)
   (not (length<n-p x n)))
 

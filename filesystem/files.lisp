@@ -54,10 +54,6 @@
         (read-sequence vector s)
         vector))))
 
-(defun equal-array (a1 a2)
-  (and (= (length a1) (length a2))
-       (every #'eql a1 a2)))
-
 (defun file-contents-equal-vector-p (file vector &key (external-format :default))
   ;; a buffering version will be needed for large files
   (let ((contents (get-file-contents file
@@ -68,10 +64,11 @@
            (string
             (equal vector contents))
            ((vector (unsigned-byte 8) *)
-            (equal-array vector contents))
+            (equalp vector contents))
            (t
             (error "can't compare file contents to that"))))))
 
 (defun clobber-file-if-different (file vector &key (external-format :default))
   (unless (file-contents-equal-vector-p file vector :external-format external-format)
-    (clobber-file-with-vector file vector :external-format external-format)))
+    (clobber-file-with-vector file vector :external-format external-format)
+    t))
