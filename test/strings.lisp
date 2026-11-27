@@ -14,14 +14,14 @@
 
 
 (deftest test-eol-p ()
-  (with-input-from-string (s (format nil "x~cy~cz~at" #\return #\newline +crlf+))
+  (with-input-from-string (s (concatenate 'string "x" (string #\return) "y" (string #\linefeed) "z" +crlf+ "t"))
     (is (equal (n-stream-eol-p s) nil))
     (is (equal (n-stream-has-char-p #\a s) nil))
     (is (equal (n-stream-has-char-p #\x s) #\x))
     (is (equal (n-stream-eol-p s) #\return))
     (is (equal (n-stream-eol-p s) nil))
     (is (equal (n-stream-has-char-p #\y s) #\y))
-    (is (equal (n-stream-eol-p s) #\newline))
+    (is (equal (n-stream-eol-p s) #\linefeed))
     (is (equal (n-stream-eol-p s) nil))
     (is (equal (n-stream-has-char-p #\z s) #\z))
     (is (equal (n-stream-eol-p s) +crlf+))
