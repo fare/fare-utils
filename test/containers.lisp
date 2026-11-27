@@ -1,0 +1,20 @@
+#+xcvb (module (:depends-on ("package")))
+(in-package :fare-utils-test)
+
+(defsuite* (test-containers :in test-suite))
+
+(deftest test-empty-container-error ()
+  (let ((list (make-instance 'fare-stateful::doubly-linked-list)))
+    (signals error (fare-stateful:pop-item! list))
+    (signals fare-stateful:container-empty (fare-stateful:pop-item! list))))
+
+(deftest test-clear-linked-list ()
+  (let* ((list (make-instance 'fare-stateful::doubly-linked-list))
+         (old (fare-stateful:insert-item! list :old)))
+    (is (eq list (fare-stateful:empty-container! list)))
+    (is (fare-stateful:container-empty-p list))
+    (fare-stateful:insert-item! list :new)
+    (fare-stateful:delete-node! list old)
+    (is (equal '(:new) (fare-stateful:container-contents list)))
+    (is (eq :new (fare-stateful:pop-item! list)))
+    (is (fare-stateful:container-empty-p list))))

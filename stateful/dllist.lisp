@@ -35,10 +35,6 @@ TODO:
   (isolate-node! node)
   (call-next-method))
 
-(defmethod empty-container! ((container doubly-linked-mixin))
-  (isolate-node! container)
-  container)
-
 (defgeneric unlink-node! (node))
 
 (defmethod unlink-node! ((node doubly-linked-mixin))
@@ -48,6 +44,12 @@ TODO:
           (doubly-linked-previous next) previous)
     (isolate-node! node)
     nil))
+
+(defmethod empty-container! ((container doubly-linked-mixin))
+  ;; Detach the header from the old chain so that retained nodes cannot
+  ;; change the contents of the emptied container when unlinked.
+  (unlink-node! container)
+  container)
 
 (defmethod delete-node! ((container doubly-linked-mixin) node)
   (declare (ignorable container))
@@ -71,10 +73,6 @@ TODO:
 
 (defmethod container-empty-p ((container doubly-linked-mixin))
   (not (typep (doubly-linked-next container) 'node-mixin)))
-
-(defmethod empty-container! ((container doubly-linked-list))
-  (isolate-node! container)
-  (call-next-method))
 
 (defmethod insert-item! ((container doubly-linked-list) item)
   ;; insert item as the next

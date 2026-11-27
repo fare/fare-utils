@@ -19,7 +19,8 @@
   (:documentation "duplicate a container into one with same contents"))
 
 ;; Emptiness, Size
-(define-condition container-empty () ())
+(define-condition container-empty (error) ()
+  (:documentation "An operation requires an item from an empty container."))
 (defgeneric container-empty-p (container))
 (defgeneric empty-container! (container))
 (defun check-not-empty (container)
