@@ -13,5 +13,6 @@
      (:file "base" :depends-on ("package"))
      (:file "sequences" :depends-on ("package"))
      (:file "containers" :depends-on ("package"))
+     (:file "files" :depends-on ("package"))
      (:file "strings" :depends-on ("package")))))
   :perform (test-op (o c) (symbol-call :fare-utils-test '#:run-tests)))

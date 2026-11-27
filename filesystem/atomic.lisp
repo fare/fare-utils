@@ -11,19 +11,32 @@
                       "_temp"
                       #+(and sbcl unix) (sb-unix:unix-getpid)
                       "_"
-                      (get-internal-real-time))
+                      (random most-positive-fixnum))
    :defaults filename))
 
 (defun call-with-atomic-file-creation (fun filename &optional tmpname)
-  (unless tmpname (setq tmpname (make-tmpname-for filename)))
-  (with-open-file (s tmpname :direction :io
-                     :if-does-not-exist :create
-                     :if-exists :error)
-    (unwind-protect
-         (prog1
-             (funcall fun s)
-           (rename-file-overwriting-target tmpname filename))
-      (ignore-errors (delete-file tmpname) nil))))
+  "Write through FUN, then close the temporary file before publishing it.
+An unsuccessful write leaves the destination untouched."
+  (let* ((target (merge-pathnames filename))
+         (temp (and tmpname (merge-pathnames tmpname))))
+    (when (equal temp target) (error "Temporary file is the destination: ~S" target))
+    (let ((stream (if temp
+                      (open temp :direction :io :if-exists :error :if-does-not-exist :create)
+                      (loop do (setf temp (make-tmpname-for target))
+                            thereis (open temp :direction :io :if-exists nil
+                                              :if-does-not-exist :create)))))
+      (unwind-protect
+           (multiple-value-prog1 (funcall fun stream)
+             (close stream)
+             ;; RENAME-FILE otherwise inherits a missing type from TEMP.
+             (rename-file-overwriting-target
+              temp (if (pathname-type target) target
+                       (make-pathname :type :unspecific :defaults target)))
+             (setf temp nil))
+        (when temp
+          (unwind-protect
+               (when (open-stream-p stream) (close stream :abort t))
+            (delete-file-if-exists temp)))))))
 
 (defmacro with-atomic-file-creation ((s filename &optional tmpname) &body body)
   "create some file contents and atomically commit them to file when they are

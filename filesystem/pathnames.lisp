@@ -37,7 +37,8 @@ of the directory of the given pathname"
 
 (defun top-level-name (name)
   "This function takes a name, and returns everything up to the first \"/\" in the name"
-  (subseq name 0 (position #\/ (namestring name))))
+  (let ((string (namestring name)))
+    (subseq string 0 (position #\/ string))))
 
 (defun directory-name-p (name)
   (and (stringp name)
@@ -211,6 +212,7 @@ erroring out if some source of non-portability is found"
 (defun portable-namestring-prefix<= (x y)
   (and (string-prefix-p x y)
        (or (= (length x) (length y))
+           (eql #\/ (last-char x))
            (eql #\/ (char y (length x))))))
 
 #| use ASDF:ENSURE-DIRECTORY-PATHNAME instead

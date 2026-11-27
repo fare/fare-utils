@@ -23,19 +23,21 @@
                                         (element-type ''(unsigned-byte 8))
                                         (external-format :default))
                                        &body body)
-  (let ((stream (gensym)) (length (gensym)))
-    (evaluating-once (buffer-size element-type external-format)
-      `(with-open-file (,stream ,file
-                        :direction :input
-                        :if-does-not-exist nil
-                        :element-type ,element-type
-                        :external-format ,external-format)
-        (let ((,vector (make-array (list ,buffer-size)
-                                   :element-type ,element-type)))
-          (loop :for ,length = (read-sequence ,vector ,stream)
-                :while (> ,length 0) :do
-                (progn
-                  ,@body)))))))
+  "Call BODY on successive nonempty chunks from FILE. The final chunk may
+be shorter than BUFFER-SIZE. Copy a chunk to retain it beyond the iteration.
+A missing file yields no chunks."
+  (let ((stream (gensym)) (buffer (gensym)) (count (gensym)) (size (gensym)))
+    (evaluating-once (element-type external-format)
+      `(let ((,size ,buffer-size))
+         (check-type ,size (integer 1 *))
+         (with-open-file (,stream ,file :direction :input :if-does-not-exist nil
+                                        :element-type ,element-type :external-format ,external-format)
+           (when ,stream
+             (loop :with ,buffer = (make-array ,size :element-type ,element-type)
+                   :for ,count = (read-sequence ,buffer ,stream)
+                   :while (plusp ,count)
+                   :do (let ((,vector (if (= ,count ,size) ,buffer (subseq ,buffer 0 ,count))))
+                         ,@body))))))))
 
 (defun get-file-contents (file &key
                                    (element-type '(unsigned-byte 8))
@@ -51,8 +53,8 @@
                          (make-array (list size) :element-type element-type)
                          (error "could not determine file size"))))
         (file-position s :start)
-        (read-sequence vector s)
-        vector))))
+        (let ((end (read-sequence vector s)))
+          (if (= end size) vector (subseq vector 0 end)))))))
 
 (defun file-contents-equal-vector-p (file vector &key (external-format :default))
   ;; a buffering version will be needed for large files

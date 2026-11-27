@@ -13,15 +13,17 @@ or a MIT license. Yes they can. Of course, if they choose a proprietary
 software license, they only deserve scorn. But even that, they may do!
 
 
-Reasonably debugged (test suite included):
-* pure data structures (avl-trees, hash-tables, fmim)
+Loading and testing
+-------------------
 
-Somewhat debugged (need to write a test suite):
-* stateful binary-heaps
+Load the utilities with (asdf:load-system "fare-utils").
+Run (asdf:test-system "fare-utils") to run the regression suite, which
+requires hu.dwim.stefil and signals an error on failure.
 
-Untested:
-* stateful binomial-heaps
+The ASDF system loads the base utilities, filesystem routines and stateful
+container protocol, including doubly linked lists. The binary and binomial
+heap implementations are outside the ASDF build.
 
-Work In Progress:
-* basic-utilities
-* containers
+WITH-BUFFERED-FILE-CONTENTS binds its vector to the elements read in the
+current iteration. The last chunk can be short. Copy a chunk to retain it
+beyond the body. A missing or empty file produces no chunks.
