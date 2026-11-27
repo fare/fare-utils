@@ -45,6 +45,8 @@ arguments when given."
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun parse-macro-lambda-list (macro-lambda-list)
+    "Return the destructuring list, whole variable and presence flag, then the
+environment variable and presence flag. Supply fresh variables for absent entries."
     (declare (optimize (speed 0) (safety 3) (debug 3)))
     (let ((whole nil)
           (front nil)
@@ -73,9 +75,11 @@ arguments when given."
                          (or environment (gensym "ENV"))
                          (and environment t)))
                (accept-vars ()
-                 (loop :while (and (consp rest) (or (consp (car rest))
-                                                    (identifierp (car rest))))
-                   :do (accept))))
+                 (loop :while (consp rest) :do
+                   (cond
+                     ((accept-&kw? '&environment) (accept-env))
+                     ((or (listp (car rest)) (identifierp (car rest))) (accept))
+                     (t (return))))))
         (when (accept-&kw-id? '&whole)
           (setf whole (progn (pop rest) (pop rest))))
         (accept-env)
@@ -96,10 +100,11 @@ arguments when given."
            (when (accept-&kw? '&key)
              (accept)
              (accept-vars)
-             (when (accept-&kw? '&allow-other-key)
+             (when (accept-&kw? '&allow-other-keys)
                (accept))
              (accept-env))
            (when (accept-&kw? '&aux)
+             (accept)
              (accept-vars)
              (accept-env))
            (assert (null rest))
@@ -107,21 +112,17 @@ arguments when given."
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun parse-defsetf-lambda-list (lambda-list)
+    "Return the lambda list without its trailing &ENVIRONMENT pair, the
+environment variable (fresh if omitted), and whether that pair was present."
     (when (find '&aux lambda-list)
       (error "~S not allowed in ~S lambda-list, got ~S"
              '&aux 'defsetf lambda-list))
-    (let* ((len (length lambda-list))
-           (last2 (when (<= 2 len) (nbutlast lambda-list 2)))
-           (envp (eq '&environment (car last2)))
-           (id (cadr last2)))
-      (cond
-        (envp
-         (assert (identifierp id))
-         (assert (null (cddr last2)))
-         (values (subseq lambda-list 0 (- len 2)) id t))
-        (t
-         (assert (not (eq '&environment id)))
-         (values lambda-list (gensym) nil))))))
+    (let ((env (member '&environment lambda-list)))
+      (if env
+          (progn
+            (assert (and (%accept-&kw-id? '&environment env) (null (cddr env))))
+            (values (ldiff lambda-list env) (second env) t))
+          (values lambda-list (gensym "ENV") nil)))))
 
 #|
 (eval-when (:compile-toplevel :load-toplevel :execute)

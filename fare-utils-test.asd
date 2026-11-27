@@ -10,5 +10,6 @@
   ((:module "test"
     :components
     ((:file "package")
+     (:file "base" :depends-on ("package"))
      (:file "strings" :depends-on ("package")))))
   :perform (test-op (o c) (symbol-call :fare-utils-test '#:run-tests)))

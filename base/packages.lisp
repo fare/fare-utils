@@ -8,9 +8,10 @@
 (exporting-definitions
 
 (defun make-defpackage-form (package-designator &optional (style :string))
+  "Describe the package using string, keyword, or uninterned symbol names."
   (let* ((p (find-package package-designator))
          (name (package-name p))
-         (nicknames (sort (package-nicknames p)
+         (nicknames (sort (copy-list (package-nicknames p))
                           #'string<))
          (documentation (documentation p t))
          (use (package-use-list p))
@@ -40,19 +41,14 @@
            (sort (loop :for package :being :the :hash-keys :of h :using (:hash-value symbols)
                    :collect (list* x (s (package-name package)) (sl symbols)))
                  #'string<
-                 :key #'(lambda (x) (symbol-name (second x)))))
-         (fs (name pl)
-           (loop :for p :in pl :thereis (find-symbol name p)))
+                 :key #'(lambda (x) (string (second x)))))
          (sx (sym)
-           (let ((name (symbol-name sym))
-                 (home (symbol-package sym)))
-             (if (eq home p)
-               (when (fs name use)
-                   (pushnew sym shadow))
-               (if (fs name use)
-                   (unless (loop :for p :in use :always (eq sym (find-symbol name p)))
-                     (pushnew sym (gethash home shadowing-import-from)))
-                       (pushnew sym (gethash home import-from)))))))
+           (let ((home (symbol-package sym))
+                 (shadowp (member sym (package-shadowing-symbols p))))
+             (cond
+               ((eq home p) (when shadowp (pushnew sym shadow)))
+               (shadowp (pushnew sym (gethash home shadowing-import-from)))
+               (t (pushnew sym (gethash home import-from)))))))
       (do-symbols (sym p)
         (multiple-value-bind (symbol status) (find-symbol (symbol-name sym) p)
           (unless (eq sym symbol) (error "symbol mismatch"))
@@ -65,21 +61,23 @@
                  ;;(pushnew sym intern)
                  ))
             (:inherited nil))))
-      (let* ((x (loop :for key :being :the :hash-keys :of (package-exported-symbols p)
-                      :collect key))
+      (let* ((declared (package-exported-symbols p))
+             (x (when declared
+                  (loop :for key :being :the :hash-keys :of declared
+                      :collect key)))
              (xnd (set-difference x export))
              (dnx (set-difference export x))
              (*print-level* nil)
              (*print-length* nil))
         (when xnd
           (warn "Current defpackage for ~A doesn't include declared exports~% ~S" (package-name p) xnd))
-        (when dnx
+        (when (and declared dnx)
           (warn "Current defpackage for ~A includes undeclared exports~% ~S" (package-name p) dnx)))
     `(defpackage
       ,(s name)
-      ,@(w* :nicknames nicknames)
+      ,@(w* :nicknames (ss nicknames))
       ,@(w1 :documentation documentation)
-      ,@(w* :use (pl use))
+      (:use ,@(pl use))
       ,@(w* :shadow (sl shadow))
       ,@(w** :shadowing-import-from shadowing-import-from)
       ,@(w** :import-from import-from)
@@ -88,6 +86,8 @@
       ))))
 
 (defmacro define-package-mix (package mixed-packages &rest clauses)
+  "Re-export the mixed packages' external symbols. Explicit imports take precedence,
+followed by MIXED-PACKAGES in left-to-right order."
   (let ((h (make-hash-table :test 'equal)))
     (labels ((ensure-imported (n)
                (let* ((s (string n))
@@ -100,9 +100,9 @@
                  :unless (ensure-imported n)
                  :collect n)))
       ;; First, mark the symbols explicitly imported by the user
-      (loop :for (kw . ()) :in clauses
-        :when (member kw '(:import-from :shadowing-import-from)) :do
-        (map () #'ensure-imported (cddr clauses)))
+      (loop :for clause :in clauses
+        :when (member (car clause) '(:import-from :shadowing-import-from)) :do
+        (map nil #'ensure-imported (cddr clause)))
       `(defpackage ,package (:use)
          ,@(loop :for p :in mixed-packages
              :collect `(:import-from ,p ,@(import-from p)))

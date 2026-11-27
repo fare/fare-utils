@@ -140,12 +140,8 @@ to yield pre-modification values"
 (defun symbol-macro-expansion (sym &optional env)
   "Check whether SYM is defined as a symbol-macro.
 If it is, return its expansion and T.
-If it isn't, return its expansion (=itself) and NIL.
-May return a wrong result if SYM erroneously expands to itself,
-which would cause an endless loop at macro-expansion time, anyway.
-"
-  (let ((exp (nth-value 1 (macroexpand-1 sym env))))
-    (values exp (not (eq sym exp)))))
+Otherwise return SYM and NIL."
+  (macroexpand-1 sym env))
 
 ; -----------------------------------------------------------------------------
 ;;; Debugging
@@ -264,12 +260,16 @@ outputs a tag plus a list of variable and their values, returns the last value"
   (declare (ignore rest))
   (values))
 (defun disable-fun (fun)
-  (setf (get fun 'disabled-fun) (symbol-function fun)
-	(symbol-function fun) #'NOP)
+  "Replace FUN with NOP, remembering its definition until ENABLE-FUN."
+  (unless (get fun 'disabled-fun)
+    (setf (get fun 'disabled-fun) (symbol-function fun)
+          (symbol-function fun) #'NOP))
   (values))
 (defun enable-fun (fun)
-  (setf (symbol-function fun)
-	(get fun 'disabled-fun #'NOP))
+  "Restore FUN if it has been disabled."
+  (when (get fun 'disabled-fun)
+    (setf (symbol-function fun) (get fun 'disabled-fun))
+    (remprop fun 'disabled-fun))
   (values))
 
 
@@ -569,18 +569,18 @@ http://docs.racket-lang.org/scheme/nest.html?q=nest#(form._((lib._scheme/nest..r
 (defmacro fluid-let* (bindings &body body)
   (cond
     (bindings
-     (assert (length=-p bindings 2))
+     (assert (length=n-p (car bindings) 2))
      `(fluid-let1
        (,(caar bindings) ,(cadar bindings))
-       (fluid-let* ,(cdr bindings) ,@body body)))
+       (fluid-let* ,(cdr bindings) ,@body)))
     (t
      `(progn ,@body))))
 
-(defmacro fluid-let1 ((place val) &body body)
+(defmacro fluid-let1 ((place val) &body body &environment env)
   (multiple-value-bind (vars vals store-vars writer-form reader-form)
-      (get-setf-expansion place)
+      (get-setf-expansion place env)
     (let ((oldvals (gensym)))
-      `(let (,@(mapcar 'list vars vals) ,@store-vars)
+      `(let* (,@(mapcar 'list vars vals) ,@store-vars)
          (let ((,oldvals (multiple-value-list ,reader-form)))
            (unwind-protect
                 (progn
