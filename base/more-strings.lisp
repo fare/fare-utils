@@ -36,8 +36,9 @@
       (subseq string 0 (1- l)))))
 
 (def*fun string-strip-prefix (prefix string)
+  "Return STRING without PREFIX, or NIL if PREFIX does not match."
   (when (string-prefix-p prefix string)
-    (subseq string (1+ (length prefix)))))
+    (subseq string (length prefix))))
 
 (def*fun string-strip-suffix (string suffix)
   (when (string-suffix-p string suffix)

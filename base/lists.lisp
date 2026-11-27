@@ -62,21 +62,14 @@ returning the two lists of the values returned by the function."
   "remove Nth element from LIST, yielding an entirely new list"
   (loop :for x :in list :for i fixnum :from 0 :unless (= i n) :collect x))
 
-; same, without any extraneous consing (but with lots of mutation)
 (defun remove-nth (n list)
-  "remove Nth element from LIST, keeping the tail and yielding a new head"
-  (loop
-    :with head = (cons t nil)
-    :with link = head
-    :for tail :on list
-    :for elt :in list
-    :count n :do
-    (let ((cons (cons elt nil)))
-      (rplacd link cons)
-      (setf link cons))
-    :finally
-    (progn (rplacd link (cdr tail))
-	   (return (cdr head)))))
+  "Remove the element at zero-based index N. Copy the preceding conses
+and share the tail after the removed element. If N is absent, copy LIST."
+  (loop :for tail :on list
+        :for i :from 0
+        :until (= i n)
+        :collect (car tail) :into prefix
+        :finally (return (nconc prefix (cdr tail)))))
 (TEST-FORM (remove-nth 3 '(a b c 3 d e f)) '(a b c d e f))
 
 (defsubst ndolist-with-rest-fun (list fun)
@@ -135,13 +128,13 @@ returning the two lists of the values returned by the function."
 (defun length<n-p (x n)
   ;(< (length x) n)
   (loop
-    (if (zerop n) (return nil)
+    (if (<= n 0) (return nil)
       (if (atom x) (return t)
 	(setf x (cdr x) n (1- n))))))
 (defun length<=-p (x y)
   (not (length<-p y x)))
 (defun length<=n-p (x n)
-  (length<n-p x (1+ n)))
+  (length<n-p x (1+ (floor n))))
 (defun length>-p (x y)
   (length<-p y x))
 (defun length>n-p (x n)
@@ -220,7 +213,7 @@ May alter the cons cells that constitute the spine of the alist"
 		 ,al-getter
 		 (assoc ,x-val ,al-val
 			,@(make-keys (key ksp) (test tsp) (test-not tnsp)))
-		 (if ,assoc ,assoc (cons ,x nil))
+		 (if ,assoc ,assoc (cons ,x-val nil))
 		 (if ,assoc nil (cons ,cons ,al-val)))
                `(,store)
                `(progn (rplacd ,cons ,store)
